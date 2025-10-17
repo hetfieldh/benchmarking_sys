@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Benchmarking Financeiro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Sistema de Benchmarking</h1>
+    </header>
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="import-container">
+            <h2>Atualização de Dados</h2>
+            <p>Clique no botão abaixo para buscar os dados mais recentes da CVM e dos arquivos locais. O processo é demorado e será executado em segundo plano.</p>
+            <form action="{{ url_for('main_bp.importar_dados') }}" method="POST">
+                <button type="submit" class="btn-import">Iniciar Atualização de Dados</button>
+            </form>
+        </div>
+
+        <form id="filter-form" method="POST" action="/">
+            <div class="filter-group">
+                <label for="empresa_cvm">Empresa:</label>
+                <select name="empresa_cvm" id="empresa_cvm" onchange="this.form.submit()">
+                    {% for empresa in empresas %}
+                        <option value="{{ empresa.cd_cvm }}" {% if empresa.cd_cvm == selected_cvm %}selected{% endif %}>
+                            {{ empresa.denom_cia }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <span>Período:</span>
+                <input type="radio" id="trimestral" name="tipo_periodo" value="Trimestral" {% if selected_periodo == 'Trimestral' %}checked{% endif %} onchange="this.form.submit()">
+                <label for="trimestral">Trimestral</label>
+                <input type="radio" id="anual" name="tipo_periodo" value="Anual" {% if selected_periodo == 'Anual' %}checked{% endif %} onchange="this.form.submit()">
+                <label for="anual">Anual</label>
+            </div>
+        </form>
+
+        <hr>
+
+        <div class="table-container">
+            {% if not dados_tabela.empty %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Conta</th>
+                            <th>Descrição</th>
+                            {% for col in dados_tabela.columns %}
+                                {% if col not in ['cd_conta', 'ds_conta', 'formula', 'ordem'] %}
+                                    <th>{{ col }}</th>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for index, row in dados_tabela.iterrows() %}
+                        <tr>
+                            <td>{{ row['cd_conta'] }}</td>
+                            <td>{{ row['ds_conta'] }}</td>
+                            {% for col in dados_tabela.columns %}
+                                {% if col not in ['cd_conta', 'ds_conta', 'formula', 'ordem'] %}
+                                    <td>{{ "%.2f"|format(row[col]|float) if row[col] is not none else 'N/A' }}</td>
+                                {% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="no-data-message">
+                    <p>Nenhum dado encontrado para a empresa e período selecionados.</p>
+                    <p>Por favor, execute a <b>Atualização de Dados</b> ou verifique se há dados para esta empresa no banco de dados.</p>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>
